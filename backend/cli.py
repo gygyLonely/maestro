@@ -35,10 +35,10 @@ def _setup_logging(verbose: bool = False) -> None:
 @click.option("--models", multiple=True, help="Model specs (default: all configured)")
 @click.option("--challenge", default=None, help="Solve a single challenge directory")
 @click.option("--challenges-dir", default="challenges", help="Directory for challenge files")
-@click.option("--no-submit", is_flag=True, help="Dry run — don't submit flags")
+@click.option("--no-submit", is_flag=True, help="Compatibility option; flags are never submitted automatically")
 @click.option("--coordinator-model", default=None, help="Model for coordinator (default: claude-opus-4-6)")
 @click.option("--coordinator", default="claude", type=click.Choice(["claude", "codex"]), help="Coordinator backend")
-@click.option("--max-challenges", default=10, type=int, help="Max challenges solved concurrently")
+@click.option("--max-challenges", default=1, type=click.IntRange(min=1), help="Max challenges solved concurrently (safe default for 8GB RAM)")
 @click.option("--msg-port", default=0, type=int, help="Operator message port (0 = auto)")
 @click.option("-v", "--verbose", is_flag=True, help="Verbose logging")
 def main(
@@ -70,7 +70,7 @@ def main(
 
     model_specs = list(models) if models else list(DEFAULT_MODELS)
 
-    console.print("[bold]CTF Agent v2[/bold]")
+    console.print("[bold]Maestro[/bold]")
     console.print(f"  CTFd: {settings.ctfd_url}")
     console.print(f"  Models: {', '.join(model_specs)}")
     console.print(f"  Image: {settings.sandbox_image}")

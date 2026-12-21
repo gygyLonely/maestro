@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -53,7 +52,7 @@ class ChallengeSwarm:
     cost_tracker: CostTracker
     settings: Settings
     model_specs: list[str] = field(default_factory=lambda: list(DEFAULT_MODELS))
-    no_submit: bool = False
+    no_submit: bool = True
     coordinator_inbox: asyncio.Queue | None = None
 
     cancel_event: asyncio.Event = field(default_factory=asyncio.Event)
@@ -61,10 +60,7 @@ class ChallengeSwarm:
     findings: dict[str, str] = field(default_factory=dict)
     winner: SolverResult | None = None
     confirmed_flag: str | None = None
-    _flag_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
-    _submit_count: dict[str, int] = field(default_factory=dict)  # per-model wrong submission count
-    _submitted_flags: set[str] = field(default_factory=set)  # dedup exact flags
-    _last_submit_time: dict[str, float] = field(default_factory=dict)  # per-model last submit timestamp
+    _submitted_flags: set[str] = field(default_factory=set)
     message_bus: ChallengeMessageBus = field(default_factory=ChallengeMessageBus)
 
     def _create_solver(self, model_spec: str):
@@ -149,47 +145,13 @@ class ChallengeSwarm:
                 parts.append(f"[{model}]: {finding}")
         return "\n\n".join(parts) if parts else "No sibling insights available yet."
 
-    # Escalating cooldowns after incorrect submissions (per model)
-    SUBMISSION_COOLDOWNS = [0, 30, 120, 300, 600]  # 0s, 30s, 2min, 5min, 10min
-
     async def try_submit_flag(self, flag: str, model_spec: str) -> tuple[str, bool]:
-        """Cooldown-gated, deduplicated flag submission. Returns (display, is_confirmed)."""
-        async with self._flag_lock:
-            if self.confirmed_flag:
-                return f"ALREADY SOLVED — flag already confirmed: {self.confirmed_flag}", True
-
-            normalized = flag.strip()
-
-            # Dedup exact flags across all models
-            if normalized in self._submitted_flags:
-                return "INCORRECT — already tried this exact flag.", False
-
-            # Escalating cooldown after incorrect submissions
-            wrong_count = self._submit_count.get(model_spec, 0)
-            cooldown_idx = min(wrong_count, len(self.SUBMISSION_COOLDOWNS) - 1)
-            cooldown = self.SUBMISSION_COOLDOWNS[cooldown_idx]
-            if cooldown > 0:
-                last_time = self._last_submit_time.get(model_spec, 0)
-                elapsed = time.monotonic() - last_time
-                if elapsed < cooldown:
-                    remaining = int(cooldown - elapsed)
-                    return (
-                        f"COOLDOWN — wait {remaining}s before submitting again. "
-                        f"You have {wrong_count} incorrect submissions. "
-                        "Use this time to do deeper analysis and verify your flag.",
-                        False,
-                    )
-
-            self._submitted_flags.add(normalized)
-
-            from backend.tools.core import do_submit_flag
-            display, is_confirmed = await do_submit_flag(self.ctfd, self.meta.name, flag)
-            if is_confirmed:
-                self.confirmed_flag = normalized
-            else:
-                self._submit_count[model_spec] = wrong_count + 1
-                self._last_submit_time[model_spec] = time.monotonic()
-            return display, is_confirmed
+        """Compatibility callback: record a candidate without contacting CTFd."""
+        normalized = flag.strip()
+        if not normalized:
+            return "Empty flag candidate — nothing recorded.", False
+        self._submitted_flags.add(normalized)
+        return f"FLAG CANDIDATE RECORDED (NOT SUBMITTED): {normalized}", False
 
     async def _run_solver(self, model_spec: str) -> SolverResult | None:
         solver = self._create_solver(model_spec)
