@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "Maestro — open-source multi-agent CTF solving platform"
 requires-python = ">=3.14"
 dependencies = [
-    "pydantic-ai[bedrock,openai,google]",
+    "pydantic-ai[bedrock]",
+    "pydantic",
     "pydantic-settings",
     "genai-prices",
     "boto3",
