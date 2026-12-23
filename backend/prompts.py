@@ -174,7 +174,7 @@ def build_prompt(
         "   - Pwn: `stty raw -echo` before launching vulnerable binaries over nc.",
         '4. **Ignore placeholder flags** — `CTF{flag}`, `CTF{placeholder}` are not real flags.',
         f"5. {submit_hint}",
-        "6. Once CORRECT: output `FLAG: <value>` on its own line.",
+        "6. Once you have a verified candidate, output `FLAG: <value>` on its own line.",
         "7. Do not guess. Do not ask. Cover maximum surface area.",
     ]
 

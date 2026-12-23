@@ -68,6 +68,20 @@ async def cleanup_orphan_containers() -> None:
         logger.warning("Orphan cleanup failed: %s", e)
 
 
+def _create_workspace() -> str:
+    """Create a workspace the capability-less container root can write to.
+
+    Without DAC_OVERRIDE, container root is treated as "other" on a host-owned
+    directory. The mounted directory is therefore world-writable, while its 0700
+    parent keeps other host users out.
+    """
+    parent = Path(tempfile.mkdtemp(prefix="ctf-workspace-"))
+    workspace = parent / "workspace"
+    workspace.mkdir()
+    workspace.chmod(0o777)  # chmod is not affected by the umask
+    return str(workspace)
+
+
 @dataclass
 class ExecResult:
     exit_code: int
@@ -112,7 +126,7 @@ class DockerSandbox:
         async with sem:
             self._docker = aiodocker.Docker()
 
-            self.workspace_dir = tempfile.mkdtemp(prefix="ctf-workspace-")
+            self.workspace_dir = _create_workspace()
 
             challenge_root = Path(self.challenge_dir).resolve()
             distfiles = str(challenge_root / "distfiles")
@@ -272,6 +286,13 @@ class DockerSandbox:
 
     async def stop(self) -> None:
         if self._container:
+            # Files created by container root must be made removable by the host
+            # user before cleanup. Bypasses the exec lock so a hung command
+            # cannot delay shutdown.
+            try:
+                await self._exec_inner("chmod -R a+rwX /challenge/workspace", 10)
+            except Exception:
+                logger.debug("Workspace permission reset failed", exc_info=True)
             try:
                 await self._container.delete(force=True)
             except Exception:
@@ -289,7 +310,7 @@ class DockerSandbox:
         if self.workspace_dir:
             import shutil
             try:
-                shutil.rmtree(self.workspace_dir, ignore_errors=True)
+                shutil.rmtree(Path(self.workspace_dir).parent, ignore_errors=True)
             except Exception:
                 pass
             self.workspace_dir = ""

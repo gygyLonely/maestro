@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -54,6 +55,8 @@ class ChallengeSwarm:
     model_specs: list[str] = field(default_factory=lambda: list(DEFAULT_MODELS))
     no_submit: bool = True
     coordinator_inbox: asyncio.Queue | None = None
+    # Asks the operator whether a candidate is correct. None = accept the first one.
+    review_candidate: Callable[[str], Awaitable[bool]] | None = None
 
     cancel_event: asyncio.Event = field(default_factory=asyncio.Event)
     solvers: dict[str, SolverProtocol] = field(default_factory=dict)
@@ -61,6 +64,8 @@ class ChallengeSwarm:
     winner: SolverResult | None = None
     confirmed_flag: str | None = None
     _submitted_flags: set[str] = field(default_factory=set)
+    _rejected_flags: set[str] = field(default_factory=set)
+    _review_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     message_bus: ChallengeMessageBus = field(default_factory=ChallengeMessageBus)
 
     def _create_solver(self, model_spec: str):
@@ -153,6 +158,19 @@ class ChallengeSwarm:
         self._submitted_flags.add(normalized)
         return f"FLAG CANDIDATE RECORDED (NOT SUBMITTED): {normalized}", False
 
+    async def _accept_candidate(self, flag: str) -> bool:
+        """Return False if the operator rejects the candidate."""
+        if self.review_candidate is None:
+            return True
+        async with self._review_lock:
+            candidate = flag.strip()
+            if candidate in self._rejected_flags:
+                return False
+            if await self.review_candidate(candidate):
+                return True
+            self._rejected_flags.add(candidate)
+            return False
+
     async def _run_solver(self, model_spec: str) -> SolverResult | None:
         solver = self._create_solver(model_spec)
         self.solvers[model_spec] = solver
@@ -189,6 +207,14 @@ class ChallengeSwarm:
                 await self.message_bus.post(model_spec, result.findings_summary[:500])
 
             if result.status == FLAG_FOUND:
+                if not await self._accept_candidate(result.flag or ""):
+                    logger.info(f"[{self.meta.name}/{model_spec}] Candidate rejected, resuming")
+                    solver.reject_candidate()
+                    solver.bump(
+                        "The operator rejected these flag candidates as wrong: "
+                        f"{', '.join(sorted(self._rejected_flags))}. Do not report them again."
+                    )
+                    continue
                 self.cancel_event.set()
                 self.winner = result
                 logger.info(

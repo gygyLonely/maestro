@@ -116,7 +116,14 @@ class ClaudeSolver:
                 return await _sandbox_redirect_inner(input_data, tool_use_id, context)
             except Exception as e:
                 logger.warning(f"[{self.agent_name}] PreToolUse hook error: {e}")
-                return {}
+                # Fail closed: an unmodified command would run on the host.
+                return {
+                    "hookSpecificOutput": {
+                        "hookEventName": "PreToolUse",
+                        "permissionDecision": "deny",
+                        "permissionDecisionReason": "Sandbox redirect failed; command blocked.",
+                    }
+                }
 
         async def _sandbox_redirect_inner(input_data, tool_use_id, context):
             if input_data.get("hook_event_name") != "PreToolUse":
@@ -320,11 +327,10 @@ class ClaudeSolver:
                     )
 
                     output = getattr(message, "structured_output", None)
-                    if output:
-                        if output.get("type") == "flag_found":
-                            self._flag = output.get("flag")
-                            self._findings = f"Flag found via {output.get('method', '?')}: {self._flag}"
-                            self._confirmed = True
+                    if output and output.get("type") == "flag_found":
+                        self._flag = output.get("flag")
+                        self._findings = f"Flag found via {output.get('method', '?')}: {self._flag}"
+                        self._confirmed = True
 
             self.tracer.event("turn_complete", duration=round(time.monotonic() - t0, 1), cost=round(self._cost_usd, 4))
 
@@ -346,6 +352,12 @@ class ClaudeSolver:
             if "quota" in error_str.lower() or "rate" in error_str.lower() or "overloaded" in error_str.lower():
                 return self._result(QUOTA_ERROR)
             return self._result(ERROR)
+
+    def reject_candidate(self) -> None:
+        """Forget a candidate the operator rejected."""
+        self._flag = None
+        self._confirmed = False
+        self._findings = ""
 
     def bump(self, insights: str) -> None:
         self._bump_insights = insights

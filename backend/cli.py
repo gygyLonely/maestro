@@ -118,6 +118,11 @@ async def _run_single(
     )
     cost_tracker = CostTracker()
 
+    async def _ask_operator(flag: str) -> bool:
+        click.echo(f"\nFlag candidate: {flag}")
+        click.echo("Check it on the platform yourself. Nothing is submitted automatically.")
+        return await asyncio.to_thread(click.confirm, "Is this flag correct?", default=False)
+
     swarm = ChallengeSwarm(
         challenge_dir=str(challenge_path),
         meta=meta,
@@ -126,15 +131,16 @@ async def _run_single(
         settings=settings,
         model_specs=model_specs,
         no_submit=no_submit,
+        review_candidate=_ask_operator if sys.stdin.isatty() else None,
     )
 
     try:
         result = await swarm.run()
         from backend.solver_base import FLAG_FOUND
         if result and result.status == FLAG_FOUND:
-            console.print(f"\n[bold green]FLAG FOUND:[/bold green] {result.flag}")
+            console.print(f"\n[bold green]FLAG CANDIDATE:[/bold green] {result.flag}")
         else:
-            console.print("\n[bold red]No flag found.[/bold red]")
+            console.print("\n[bold red]No flag candidate accepted.[/bold red]")
 
         console.print("\n[bold]Cost Summary:[/bold]")
         for agent_name in cost_tracker.by_agent:

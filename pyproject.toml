@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "Maestro — open-source multi-agent CTF solving platform"
 requires-python = ">=3.14"
 dependencies = [
-    "pydantic-ai[bedrock]",
+    # V2 removes OpenAIModel/OpenAIModelSettings; migrate before lifting this cap.
+    "pydantic-ai[bedrock,openai,google]>=1.100,<2",
     "pydantic",
     "pydantic-settings",
     "genai-prices",

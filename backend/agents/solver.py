@@ -204,7 +204,7 @@ class Solver:
         assert self._agent is not None
 
         t0 = time.monotonic()
-        steps_before = self._step_count[0]
+        self._step_count[0]
 
         try:
             from pydantic_ai.usage import UsageLimits
@@ -269,6 +269,13 @@ class Solver:
             self._findings = f"Error: {e}"
             self.tracer.event("error", error=str(e))
             return self._result(ERROR)
+
+    def reject_candidate(self) -> None:
+        """Forget a candidate the operator rejected."""
+        self._flag = None
+        self._confirmed = False
+        self._findings = ""
+        self.deps.confirmed_flag = None
 
     def bump(self, insights: str) -> None:
         """Inject insights from siblings and prepare to resume."""
