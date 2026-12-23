@@ -1,6 +1,6 @@
 CTF SANDBOX TOOLS REFERENCE
 ============================
-All tools pre-installed in the sandbox. cat /tools.txt to view this file.
+This is the FULL image tool catalogue, not the minimal core image. The core image ships only basic shell/network utilities. Maestro separately detects allowlisted host tools for the Pydantic AI solver. cat /tools.txt to view this catalogue.
 
 == NETWORKING ==
 nc (netcat)        TCP/UDP connections. nc host port <<'EOF' for heredoc sessions.
