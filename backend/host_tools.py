@@ -2,7 +2,7 @@
 
 Only explicitly allowlisted executables are callable. No shell is involved: arguments
 are passed directly to execve. Challenge paths are translated into the per-solver
-workspace or read-only challenge files.
+workspace or challenge files.
 """
 from __future__ import annotations
 
