@@ -31,6 +31,7 @@ from backend.sandbox import DockerSandbox
 from backend.solver_base import CANCELLED, CORRECT_MARKERS, ERROR, FLAG_FOUND, GAVE_UP, SolverResult
 from backend.tools.flag import submit_flag
 from backend.tools.host import host_tool
+from backend.host_tools import available_host_tools
 from backend.tools.sandbox import (
     bash,
     check_findings,
@@ -170,6 +171,9 @@ class Solver:
             distfile_names,
             container_arch=container_arch,
         )
+
+        host_tools = available_host_tools()
+        system_prompt += "\n\nHOST TOOLS available through host_tool: " + (", ".join(host_tools) if host_tools else "none detected") + ". Use /challenge/distfiles/... for inputs and /challenge/workspace/... for outputs. Use Docker bash for untrusted binaries or scripts.\n"
 
         model = resolve_model(self.model_spec, self.settings)
         model_settings = resolve_model_settings(self.model_spec)
