@@ -2,7 +2,7 @@
 from pydantic_ai import RunContext
 
 from backend.deps import SolverDeps
-from backend.host_tools import available_host_tools, run_host_tool
+from backend.host_tools import run_host_tool
 
 
 async def host_tool(
