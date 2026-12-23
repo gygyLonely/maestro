@@ -49,6 +49,8 @@ def _translate_path(value: str, challenge_dir: Path, workspace_dir: Path) -> str
         return str(workspace_dir)
     if value.startswith("/"):
         raise ValueError("Host tool paths must stay under /challenge")
+    if ".." in Path(value).parts:
+        raise ValueError("Relative paths may not traverse parent directories")
     return value
 
 
