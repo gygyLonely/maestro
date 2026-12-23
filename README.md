@@ -81,7 +81,7 @@ You can override the solver model with repeated `--models` options. Increasing c
 
 Planned work includes specialist agents (Web, Crypto, Forensics, OSINT, Reverse, Pwn, Misc, Stego, Network), a reusable CTF skills catalogue, persistent Failure Ledger, evidence-backed reports (`result.json`, `readmectf.md`, artifacts), and additional challenge-platform connectors.
 
-The first implementation pass does not yet deliver all of these features.
+The host-tool interface is currently integrated into the Pydantic AI solver path. Claude SDK and Codex solver backends still use the Docker execution path; host-tool parity for those backends remains follow-up work.
 
 ## License
 
