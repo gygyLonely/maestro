@@ -30,6 +30,7 @@ from backend.prompts import ChallengeMeta, build_prompt, list_distfiles
 from backend.sandbox import DockerSandbox
 from backend.solver_base import CANCELLED, CORRECT_MARKERS, ERROR, FLAG_FOUND, GAVE_UP, SolverResult
 from backend.tools.flag import submit_flag
+from backend.tools.host import host_tool
 from backend.tools.sandbox import (
     bash,
     check_findings,
@@ -96,7 +97,7 @@ class TracingToolset(WrapperToolset[SolverDeps]):
 
 def _build_toolset(deps: SolverDeps) -> FunctionToolset[SolverDeps]:
     """Build the raw toolset for a solver agent."""
-    tools = [bash, read_file, write_file, list_files, submit_flag, web_fetch,
+    tools = [bash, read_file, write_file, list_files, submit_flag, host_tool, web_fetch,
              webhook_create, webhook_get_requests, check_findings, notify_coordinator]
     if deps.use_vision:
         tools.append(view_image)
