@@ -17,6 +17,7 @@ from pydantic_ai.toolsets.wrapper import WrapperToolset
 from backend.cost_tracker import CostTracker
 from backend.ctfd import CTFdClient
 from backend.deps import SolverDeps
+from backend.host_tools import available_host_tools
 from backend.loop_detect import LOOP_WARNING_MESSAGE, LoopDetector
 from backend.models import (
     model_id_from_spec,
@@ -31,7 +32,6 @@ from backend.sandbox import DockerSandbox
 from backend.solver_base import CANCELLED, CORRECT_MARKERS, ERROR, FLAG_FOUND, GAVE_UP, SolverResult
 from backend.tools.flag import submit_flag
 from backend.tools.host import host_tool
-from backend.host_tools import available_host_tools
 from backend.tools.sandbox import (
     bash,
     check_findings,
