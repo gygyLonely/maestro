@@ -13,5 +13,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     netcat-openbsd dnsutils \
     && rm -rf /var/lib/apt/lists/*
 
-COPY sandbox/sandbox-tools.txt /tools.txt
+COPY sandbox/sandbox-tools-core.txt /tools.txt
 WORKDIR /challenge
