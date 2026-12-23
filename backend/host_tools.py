@@ -17,7 +17,7 @@ HOST_TOOL_ALLOWLIST = {
     "binwalk", "steghide", "zsteg", "pngcheck", "tesseract", "ffmpeg", "sox",
     "gdb", "objdump", "readelf", "checksec", "ropper", "ROPgadget", "rabin2",
     "radare2", "r2", "sqlite3", "jq", "unzip", "7z", "tar", "gzip", "xz",
-    "python", "python3", "ruby", "perl", "nc", "netcat", "dig", "host",
+    "dig", "host",
     "whois", "tcpdump", "tshark", "capinfos", "volatility", "foremost",
     "scalpel", "z3", "sage", "RsaCtfTool", "qemu-aarch64", "qemu-arm",
 }
@@ -76,7 +76,7 @@ async def run_host_tool(
         proc = await asyncio.create_subprocess_exec(
             executable, *translated,
             cwd=str(workspace),
-            env={**os.environ, "HOME": str(workspace), "TMPDIR": str(workspace)},
+            env={"PATH": os.environ.get("PATH", os.defpath), "HOME": str(workspace), "TMPDIR": str(workspace), "LANG": os.environ.get("LANG", "C.UTF-8"), "LC_ALL": os.environ.get("LC_ALL", "C.UTF-8")},
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
         )
