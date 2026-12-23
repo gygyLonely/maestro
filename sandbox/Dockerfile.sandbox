@@ -1,5 +1,5 @@
 # CTF challenge solver sandbox image.
-# Build once: docker build -f Dockerfile.sandbox -t ctf-sandbox .
+# Build once: docker build -f sandbox/Dockerfile.sandbox -t maestro-ctf-sandbox .
 
 FROM ubuntu:22.04
 
@@ -13,7 +13,7 @@ RUN apt-get update && apt-get install -y \
     netcat-openbsd curl wget nmap \
     # Binary analysis
     binutils file xxd bsdmainutils binwalk \
-    gdb ltrace strace \
+    gdb ltrace strace checksec \
     # Forensics / steg / image analysis
     exiftool steghide \
     pngcheck imagemagick \
@@ -25,13 +25,13 @@ RUN apt-get update && apt-get install -y \
     tesseract-ocr tesseract-ocr-eng \
     # Crypto / encoding
     openssl libssl-dev \
-    # Build tools
-    gcc g++ make cmake \
+    # Build and emulation tools
+    gcc g++ make cmake nasm qemu-user qemu-user-static \
     # Python (system base)
     python3 python3-pip python3-dev \
     # Ruby (for zsteg)
     ruby ruby-dev \
-    # Java (for Ghidra headless if mounted)
+    # Java (Ghidra must be supplied separately; see sandbox-tools.txt)
     default-jre-headless \
     # Misc
     git jq zip unzip ca-certificates ncurses-term \
@@ -39,14 +39,13 @@ RUN apt-get update && apt-get install -y \
     libgmp-dev libmpfr-dev libfplll-dev libeigen3-dev \
     # z3 solver system lib
     libz3-dev \
-    # SageMath (Ubuntu 22.04 ships 9.x, works on aarch64 and amd64)
+    # SageMath
     sagemath \
     # CADO-NFS build deps
     libhwloc-dev libbz2-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# ── Podman (nested containers — run challenge Docker images inside sandbox) ───
-# Ubuntu 22.04 needs the kubic repo for podman
+# ── Podman (nested containers) ────────────────────────────────────────────────
 RUN apt-get update && apt-get install -y curl gnupg2 \
     && . /etc/os-release \
     && echo "deb https://download.opensuse.org/repositories/devel:/kubic:/libcontainers:/stable/xUbuntu_${VERSION_ID}/ /" \
@@ -57,6 +56,10 @@ RUN apt-get update && apt-get install -y curl gnupg2 \
     && rm -rf /var/lib/apt/lists/* \
     || echo "Podman install failed (non-fatal) — nested containers will not be available"
 
+# podman-compose is installed separately because availability in Ubuntu 22.04
+# repositories varies by enabled component.
+RUN python3 -m pip install --no-cache-dir podman-compose
+
 # ── radare2 ───────────────────────────────────────────────────────────────────
 RUN git clone --depth=1 https://github.com/radareorg/radare2 /tmp/r2 \
     && cd /tmp/r2 && bash sys/install.sh --install \
@@ -64,23 +67,22 @@ RUN git clone --depth=1 https://github.com/radareorg/radare2 /tmp/r2 \
     && r2 -v \
     && rm -rf /tmp/r2
 
-# ── flatter (fast lattice reduction — Keegan Ryan's fork) ────────────────────
+# ── flatter ───────────────────────────────────────────────────────────────────
 RUN git clone --depth=1 https://github.com/keeganryan/flatter /tmp/flatter \
-    && cmake -S /tmp/flatter -B /tmp/flatter/build \
-        -DCMAKE_BUILD_TYPE=Release \
+    && cmake -S /tmp/flatter -B /tmp/flatter/build -DCMAKE_BUILD_TYPE=Release \
     && cmake --build /tmp/flatter/build -j${BUILD_JOBS} \
     && cmake --install /tmp/flatter/build \
     && ldconfig \
     && rm -rf /tmp/flatter
 
-# ── uv (fast Python package manager) ─────────────────────────────────────────
+# ── uv ────────────────────────────────────────────────────────────────────────
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh
 ENV PATH="/root/.cargo/bin:/root/.local/bin:$PATH"
 
 # ── zsteg ─────────────────────────────────────────────────────────────────────
 RUN gem install zsteg
 
-# ── stegseek (build from source — pre-built .deb is amd64 only) ──────────────
+# ── stegseek ──────────────────────────────────────────────────────────────────
 RUN apt-get update && apt-get install -y libmhash-dev libmcrypt-dev libjpeg-dev zlib1g-dev \
     && rm -rf /var/lib/apt/lists/* \
     && git clone --depth=1 https://github.com/RickdeJager/stegseek /tmp/stegseek \
@@ -88,40 +90,23 @@ RUN apt-get update && apt-get install -y libmhash-dev libmcrypt-dev libjpeg-dev 
     && cmake --build /tmp/stegseek/build --target install \
     && rm -rf /tmp/stegseek
 
-# ── Python CTF libraries (system python3) ────────────────────────────────────
+# ── Python CTF libraries ──────────────────────────────────────────────────────
 RUN pip3 install --no-cache-dir --upgrade pip setuptools wheel
 RUN pip3 install --no-cache-dir \
-    pwntools \
-    pycryptodome \
-    sympy \
-    gmpy2 \
-    requests \
-    Pillow \
-    z3-solver \
-    pytesseract \
-    scipy \
-    numpy \
-    angr \
-    capstone \
-    unicorn \
-    ropgadget \
-    tqdm \
-    fpylll \
-    flask \
-    volatility3 \
-    PyJWT \
-    pyghidra
+    pwntools pycryptodome sympy gmpy2 requests Pillow z3-solver \
+    pytesseract scipy numpy angr capstone unicorn ropgadget tqdm \
+    fpylll flask volatility3 PyJWT pyghidra
 
-# ── PyTorch (CPU-only) + Keras ────────────────────────────────────────────────
+# ── PyTorch CPU + Keras ───────────────────────────────────────────────────────
 RUN pip3 install --no-cache-dir --ignore-installed sympy \
     torch --index-url https://download.pytorch.org/whl/cpu \
     && pip3 install --no-cache-dir keras
 
-# ── RsaCtfTool (catch-all automated RSA/factoring attacks) ────────────────────
+# ── RsaCtfTool ────────────────────────────────────────────────────────────────
 RUN git clone --depth=1 https://github.com/RsaCtfTool/RsaCtfTool /opt/RsaCtfTool \
     && pip3 install --no-cache-dir /opt/RsaCtfTool
 
-# ── CADO-NFS (Number Field Sieve — large integer factoring + DLP) ─────────────
+# ── CADO-NFS ──────────────────────────────────────────────────────────────────
 RUN git clone --depth=1 https://gitlab.inria.fr/cado-nfs/cado-nfs.git /opt/cado-nfs \
     && cd /opt/cado-nfs && make -j${BUILD_JOBS}
 RUN printf '#!/bin/bash\n\
@@ -134,7 +119,5 @@ fi\n\
 exec python3 /opt/cado-nfs/cado-nfs.py "$@"\n' > /usr/local/bin/cado-nfs \
     && chmod +x /usr/local/bin/cado-nfs
 
-# ── Tools reference ──────────────────────────────────────────────────────────
 COPY sandbox/sandbox-tools.txt /tools.txt
-
 WORKDIR /challenge
