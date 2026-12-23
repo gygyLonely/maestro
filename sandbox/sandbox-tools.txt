@@ -20,6 +20,8 @@ nm                 Symbol listing. nm binary.
 
 == DEBUGGERS / TRACING ==
 gdb                GNU debugger. gdb binary, then run, break, info, x/...
+checksec           ELF security properties. checksec --file=./binary.
+nasm               x86/x64 assembler. nasm -f elf64 input.asm -o output.o.
 ltrace             Library call tracer. ltrace ./binary
 strace             System call tracer. strace ./binary
 radare2            Reverse engineering. r2 binary, then aaa; pdf @main; afl
@@ -64,6 +66,7 @@ flatter            Fast LLL lattice reduction. flatter < input_matrix
 == BUILD TOOLS ==
 gcc / g++          C/C++ compiler. gcc -o exploit exploit.c
 make / cmake       Build systems.
+qemu-user          User-mode CPU emulation for foreign-architecture binaries.
 jq                 JSON processor. cat file.json | jq '.key'
 
 == ARCHIVE ==
@@ -101,8 +104,10 @@ keras              Keras deep learning. import keras — model loading, inferenc
 PyJWT              JWT encode/decode. import jwt; jwt.encode(payload, key, algorithm='HS256')
 
 == NOTES ==
-- Sandbox runs ARM64. Do NOT execute x86/x86-64 binaries locally.
-  Use Ghidra tools for RE, and interact with remote services for dynamic analysis.
+- Sandbox architecture follows the Docker build platform (amd64 or arm64); it is not automatically ARM64.
+  QEMU user-mode is available for selected foreign-architecture binaries.
+  Ghidra itself is NOT bundled: install a compatible Ghidra distribution and mount it into the sandbox.
+  pyghidra is only the Python bridge; it does not install Ghidra.
 - Need a package not listed? Run `pip install <pkg>` or `uv pip install <pkg>`.
 - Distfiles are at /challenge/distfiles/ (read-only)
 - Write generated/repaired files to /challenge/workspace/ (writable)
