@@ -19,7 +19,8 @@ Gemini API access, model availability, and free-tier quotas depend on account, r
 
 - Python 3.14+
 - [uv](https://docs.astral.sh/uv/)
-- Docker Engine
+- Docker Engine (for isolated shell execution)
+- Host CTF tools are optional; supported tools are detected automatically
 - A Gemini API key for the default solver
 - A CTFd token if you want to retrieve challenges from a CTFd instance
 
@@ -32,15 +33,25 @@ cp .env.example .env
 
 Add your `GEMINI_API_KEY` and CTFd settings to `.env`.
 
-## Build the sandbox image
+## Host-first tool execution
+
+Maestro detects selected CTF utilities already installed on the host through `PATH` and exposes them through the `host_tool` function. Calls use an explicit allowlist and pass arguments directly to the executable without invoking a shell. Challenge paths under `/challenge/distfiles` and `/challenge/workspace` are mapped to the local challenge and solver workspace.
+
+Host tools run with the current user's privileges. Use them for trusted installed utilities and file analysis; run untrusted challenge binaries and scripts through the isolated Docker `bash` tool instead.
+
+## Build the lightweight sandbox
 
 Run from the repository root:
 
 ```bash
-docker build -f sandbox/Dockerfile.sandbox -t ctf-sandbox .
+docker build -f sandbox/Dockerfile.sandbox.core -t ctf-sandbox .
 ```
 
-The image installs the CTF toolchain once. Each solver then receives its own isolated container and workspace.
+This image contains only the shell and basic utilities needed for isolated execution. The complete self-contained toolchain remains available as an optional fallback:
+
+```bash
+docker build -f sandbox/Dockerfile.sandbox -t ctf-sandbox-full .
+```
 
 ## First run: one challenge
 
