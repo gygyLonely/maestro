@@ -1,0 +1,25 @@
+MAESTRO CORE SANDBOX
+====================
+This is the lightweight Docker image. It does NOT contain the full CTF toolchain.
+
+== AVAILABLE IN THE CORE CONTAINER ==
+bash, coreutils, find, grep, sed, awk
+file, binutils (objdump, readelf, nm), xxd
+python3, pip
+git, curl, wget, jq, zip, unzip
+nc (netcat), dig, host
+
+== HOST TOOLS ==
+Use the host_tool function for allowlisted utilities detected on the host.
+It passes arguments without a shell and maps:
+- /challenge/distfiles/... to the challenge input directory
+- /challenge/workspace/... to the solver workspace
+
+Host tools run with the current user's privileges. Use them only when the
+installed binary is trusted. Run untrusted challenge binaries/scripts through
+the isolated Docker bash tool, not host_tool.
+
+== CHALLENGE FILES ==
+- Distfiles: /challenge/distfiles/ (read-only)
+- Workspace: /challenge/workspace/ (writable)
+- Services on the host may be reachable via host.docker.internal.
