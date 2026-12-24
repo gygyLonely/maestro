@@ -96,10 +96,12 @@ class TracingToolset(WrapperToolset[SolverDeps]):
         return result
 
 
-def _build_toolset(deps: SolverDeps) -> FunctionToolset[SolverDeps]:
+def _build_toolset(deps: SolverDeps, host_tools_enabled: bool = False) -> FunctionToolset[SolverDeps]:
     """Build the raw toolset for a solver agent."""
-    tools = [bash, read_file, write_file, list_files, submit_flag, host_tool, web_fetch,
+    tools = [bash, read_file, write_file, list_files, submit_flag, web_fetch,
              webhook_create, webhook_get_requests, check_findings, notify_coordinator]
+    if host_tools_enabled:
+        tools.append(host_tool)
     if deps.use_vision:
         tools.append(view_image)
     return FunctionToolset(tools=tools, max_retries=4)
@@ -172,12 +174,18 @@ class Solver:
             container_arch=container_arch,
         )
 
-        host_tools = available_host_tools()
-        system_prompt += "\n\nHOST TOOLS available through host_tool: " + (", ".join(host_tools) if host_tools else "none detected") + ". Use /challenge/distfiles/... for inputs and /challenge/workspace/... for outputs. Use Docker bash for untrusted binaries or scripts.\n"
+        host_tools_enabled = getattr(self.settings, "enable_host_tools", False)
+        if host_tools_enabled:
+            host_tools = ", ".join(available_host_tools()) or "none detected"
+            system_prompt += (
+                f"\n\nHOST TOOLS available through host_tool: {host_tools}. "
+                "Use /challenge/distfiles/... for inputs and /challenge/workspace/... for outputs. "
+                "Use Docker bash for untrusted binaries or scripts.\n"
+            )
 
         model = resolve_model(self.model_spec, self.settings)
         model_settings = resolve_model_settings(self.model_spec)
-        raw_toolset = _build_toolset(self.deps)
+        raw_toolset = _build_toolset(self.deps, host_tools_enabled)
         toolset = TracingToolset(
             wrapped=raw_toolset,
             tracer=self.tracer,

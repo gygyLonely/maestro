@@ -35,9 +35,9 @@ Add your `GEMINI_API_KEY` and CTFd settings to `.env`.
 
 ## Host-first tool execution
 
-Maestro detects selected CTF utilities already installed on the host through `PATH` and exposes them through the `host_tool` function. Calls use an explicit allowlist and pass arguments directly to the executable without invoking a shell. Challenge paths under `/challenge/distfiles` and `/challenge/workspace` are mapped to the local challenge and solver workspace.
+When enabled, Maestro detects selected CTF utilities already installed on the host through `PATH` and exposes them through the `host_tool` function. Calls use an explicit allowlist and pass arguments directly to the executable without invoking a shell. Challenge paths under `/challenge/distfiles` and `/challenge/workspace` are mapped to the local challenge and solver workspace.
 
-Host tools run with the current user's privileges. Use them for trusted installed utilities and file analysis; run untrusted challenge binaries and scripts through the isolated Docker `bash` tool instead.
+Host tools are **disabled by default**; set `ENABLE_HOST_TOOLS=true` to enable them. The allowlist is not a sandbox: several listed tools can execute commands (`tar`, `gdb`) or read any file (`curl file://`). Enable only inside a disposable VM or for challenges you fully trust. Host tools run with the current user's privileges. Use them for trusted installed utilities and file analysis; run untrusted challenge binaries and scripts through the isolated Docker `bash` tool instead.
 
 ## Build the lightweight sandbox
 

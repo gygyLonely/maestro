@@ -31,4 +31,9 @@ class Settings(BaseSettings):
     container_memory_limit: str = "2g"
     container_cpu_limit: float = 1.0
 
+    # Host tools run outside the sandbox with your user's privileges. Several of
+    # them (tar, gdb, curl, ...) can run commands or read any file, so a
+    # prompt-injected challenge could take over the account. Off by default.
+    enable_host_tools: bool = False
+
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
